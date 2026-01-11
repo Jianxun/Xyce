@@ -2935,9 +2935,9 @@ void makeParamList(const std::string name, It first, It last, Out out)
 
 //-----------------------------------------------------------------------------
 // Function      : Xyce::IO::removeWildcardVariables
-// Purpose       : Process V(*), I(*), P(*) and W(*) on .print line
-// Special Notes : Replaces v(*), i(*), p(*) and w(*) that appear on the .print line
-//                 with a list of all v(), i(), p() and w() variables as appropriate.
+// Purpose       : Process V(*), I(*), P(*), W(*) and N(*) on .print line
+// Special Notes : Replaces v(*), i(*), p(*), w(*) and n(*) that appear on the .print line
+//                 with a list of all v(), i(), p(), w() and n() variables as appropriate.
 //                 This works for operators like vr() and ir() also.  It also handles
 //                 the ? wildcard, and more complex wildcards like V(1*).
 // Scope         :
@@ -2948,6 +2948,7 @@ void removeWildcardVariables(
   Parallel::Machine     comm,
   Util::ParamList &     variable_list,
   const NodeNameMap &   external_nodes,
+  const NodeNameMap &   store_nodes,
   const NodeNameMap &   branch_vars,
   const bool            branchCurrOnly)
 {
@@ -2967,6 +2968,8 @@ void removeWildcardVariables(
 
       if (varType == "V" || ((varType.size() == 2 || varType.size() == 3) && varType[0] == 'V') )
 	getVWildcardList(varString, external_nodes, wildcard_list);
+      else if (varType == "N")
+        getNWildcardList(varString, store_nodes, wildcard_list);
       else if (varType == "I" || ((varType.size() == 2 || varType.size() == 3) && varType[0] == 'I') )
         getIWildcardList(varType, varString, branchCurrOnly, branch_vars, wildcard_list);
       else if ( (varType == "P") || (varType == "W") )
@@ -2985,13 +2988,29 @@ void removeWildcardVariables(
       Parallel::AllGatherV(comm, mout.str(), dest);
 
       Util::ParamList wildcardList;
-      for (int p = 0; p < Parallel::size(comm); ++p)
+      if (varType == "N")
       {
-        Util::Marshal min(dest[p]);
-	std::string opType;
-        unordered_set<std::string> x;
-        min >> opType >> x;
-        makeParamList(opType, x.begin(), x.end(), std::back_inserter(wildcardList));
+        std::set<std::string> sorted_names;
+        for (int p = 0; p < Parallel::size(comm); ++p)
+        {
+          Util::Marshal min(dest[p]);
+          std::string opType;
+          unordered_set<std::string> x;
+          min >> opType >> x;
+          sorted_names.insert(x.begin(), x.end());
+        }
+        makeParamList(varType, sorted_names.begin(), sorted_names.end(), std::back_inserter(wildcardList));
+      }
+      else
+      {
+        for (int p = 0; p < Parallel::size(comm); ++p)
+        {
+          Util::Marshal min(dest[p]);
+          std::string opType;
+          unordered_set<std::string> x;
+          min >> opType >> x;
+          makeParamList(opType, x.begin(), x.end(), std::back_inserter(wildcardList));
+        }
       }
 
       // append temporary list to print block, erasing temporary list
@@ -3028,6 +3047,32 @@ void getVWildcardList(
     tmpStr.toUpper();
     if ( (tmpStr.rfind("BRANCH") == std::string::npos) && 
          ((varString == "*") || std::regex_match(tmpStr, makeRegexFromString(varString))) )
+    {
+      wildcard_list.insert(tmpStr);
+    }
+  }
+}
+
+//-----------------------------------------------------------------------------
+// Function      : Xyce::IO::getNWildcardList
+// Purpose       : Finds list of all N() variables that corresponds to a given
+//                 N(*) wildcard on the .PRINT line.
+// Special Notes : This handles the ? wildcard and more complex wildcards
+//                 such as N(M1:*) and N(*:GM) via std::regex.
+// Scope         :
+// Creator       : Pete Sholander, SNL
+// Creation Date : 9/22/2025
+//-----------------------------------------------------------------------------
+void getNWildcardList(
+  const std::string& varString,
+  const NodeNameMap&   store_nodes,
+  unordered_set<std::string>& wildcard_list)
+{
+  for (const auto &sn : store_nodes)
+  {
+    ExtendedString tmpStr(sn.first);
+    tmpStr.toUpper();
+    if ( (varString == "*") || std::regex_match(tmpStr, makeRegexFromString(varString)) )
     {
       wildcard_list.insert(tmpStr);
     }
@@ -3316,9 +3361,9 @@ void OutputMgr::fixupOutputVariables(
   bool branchCurrOnly = (dotACSpecified_ || dotNoiseSpecified_);
 
   if (branchCurrOnly)
-    removeWildcardVariables(comm, outputParamList, getExternalNodeMap(), getSolutionNodeMap(), branchCurrOnly);
+    removeWildcardVariables(comm, outputParamList, getExternalNodeMap(), getStoreNodeMap(), getSolutionNodeMap(), branchCurrOnly);
   else
-    removeWildcardVariables(comm, outputParamList, getExternalNodeMap(), getBranchVarsNodeMap(), branchCurrOnly);
+    removeWildcardVariables(comm, outputParamList, getExternalNodeMap(), getStoreNodeMap(), getBranchVarsNodeMap(), branchCurrOnly);
 }
 
 //-----------------------------------------------------------------------------
