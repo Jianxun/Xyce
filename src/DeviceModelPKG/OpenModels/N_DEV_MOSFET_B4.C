@@ -8047,7 +8047,7 @@ bool Instance::loadDAEFVector ()
     double * junctionV = extData.nextJunctionVCompRawPtr;
 
     leadF[li_branch_dev_id] = -(ceqjd - ceqbd - ceqdrn + Idtoteq)*numberParallel;
-    leadF[li_branch_dev_is] = Isource*numberParallel;
+    leadF[li_branch_dev_is] = 0.0;
     leadF[li_branch_dev_ig] = (-ceqgcrg + Igtoteq)*numberParallel;
     leadF[li_branch_dev_ib] = 0;
 
@@ -10946,7 +10946,7 @@ bool Master::loadDAEVectors (double * solVec, double * fVec, double *qVec,  doub
       }
       
       leadF[mi.li_branch_dev_id] = -(mi.ceqjd - mi.ceqbd - mi.ceqdrn + mi.Idtoteq)*mi.numberParallel;
-      leadF[mi.li_branch_dev_is] = mi.Isource*mi.numberParallel;
+      leadF[mi.li_branch_dev_is] = 0.0;
       leadF[mi.li_branch_dev_ig] = (-mi.ceqgcrg + mi.Igtoteq)*mi.numberParallel;
       leadF[mi.li_branch_dev_ib] = 0;
     

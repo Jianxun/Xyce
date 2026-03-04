@@ -962,12 +962,18 @@ void removeWildcardVariables(
   Parallel::Machine     comm,
   Util::ParamList &     variable_list,
   const NodeNameMap &   external_nodes,
+  const NodeNameMap &   store_nodes,
   const NodeNameMap &   branch_vars,
   const bool            branchCurrOnly);
 
 void getVWildcardList(
   const std::string& varString,
   const NodeNameMap& external_nodes,
+  unordered_set<std::string>& wildcard_list);
+
+void getNWildcardList(
+  const std::string& varString,
+  const NodeNameMap& store_nodes,
   unordered_set<std::string>& wildcard_list);
 
 void getIWildcardList(

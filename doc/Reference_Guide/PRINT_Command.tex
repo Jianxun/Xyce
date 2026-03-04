@@ -457,6 +457,10 @@ Wildcards are supported on \texttt{.PRINT} lines, as described below.  In partic
 \texttt{V(*)} will print all of the node voltages in the circuit for all
 analysis modes.  The \texttt{P(*)}  and \texttt{W(*)} wildcards are supported
 for analysis modes (TRAN and DC) that support power calculations.
+The \texttt{N(*)} wildcard will print all device internal variables that are
+available through the \texttt{N()} syntax (store nodes) for the active analysis.
+Use \texttt{Xyce -namesfile <file> <netlist>} to see the fully-qualified names
+that can be matched by \texttt{N()} wildcards.
 
 For TRAN and DC analysis modes, \texttt{I(*)} will print all of the
 currents.  This includes both solution variables, which generally means those
@@ -487,7 +491,9 @@ any positions in the wildcard specification.  For example, \texttt{V(X1*)}
 will output the voltage at all nodes in subcircuit X1 for all analysis
 modes.  As another example, \texttt{V(1?)} will output the voltage at all
 nodes that have two-character names that start with the character 1.  These
-more complex wildcards should work for all supported voltage operators.
+more complex wildcards should work for all supported voltage operators.  The
+same wildcard pattern rules also apply to \texttt{N(<pattern>)} for internal
+device variables.
 
 Similarly, \texttt{P(X1*)} or \texttt{W(X1*)} will output the
 power for all devices, that support power calculations, in subcircuit X1.
@@ -550,4 +556,3 @@ In these two cases, only the $M$ and $R$ variables for the mutual inductors are
 actually solution variables.  However, the {\tt -namesfile} approach can still be
 used to determine the fully-qualified \Xyce{} device names required to use the {\tt N()}
 syntax.
-
