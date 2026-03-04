@@ -4,6 +4,8 @@
 
 # Ignore Mac OS X artifact files.
 build
+xyce-build
+trilinos-build
 **/._*
 **/.DS_Store
 *~
